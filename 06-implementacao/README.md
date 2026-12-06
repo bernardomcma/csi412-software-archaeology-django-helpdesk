@@ -9,6 +9,7 @@
 - **Commits:**
   - `41a489e9` — *fix: use reopened_* email templates and notify submitter on reopen (#1367)*
   - `0ef880ae` — *fix: add migration 0044, email reopen templates, and comment variable (#1367)* (após Code Review)
+  - `4e732bc2` — *fix: only set FollowUp.new_status=REOPENED_STATUS on actual status transition (#1367)* (caso de borda em `email.py`)
 - **Pull Request:** https://github.com/bernardomcma/django-helpdesk/pull/1
 
 ## Alterações Realizadas
@@ -27,13 +28,13 @@
 Executado localmente com Django `5.2.20`:
 ```text
 python quicktest.py tests.test_reopened_email_notifications tests.test_email_notifications -v 2
-Ran 16 tests in 0.305s — OK
+Ran 17 tests in 0.291s — OK
 ```
 
 ## Checklist (Seção 7)
 - [x] Fork próprio no GitHub (`bernardomcma/django-helpdesk`)
 - [x] Branch dedicada (`fix/issue-1367-reopened-email-templates`)
-- [x] Commits claros (`41a489e9`, `0ef880ae`)
+- [x] Commits claros (`41a489e9`, `0ef880ae`, `4e732bc2`)
 - [x] Pull Request com descrição da alteração (`#1`)
-- [x] Testes executados e passando (16/16)
+- [x] Testes executados e passando (17/17)
 - [x] Revisão realizada pelo outro integrante da dupla (Túlio) e ajustes aplicados no PR #1
