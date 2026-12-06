@@ -1,0 +1,7 @@
+_referencia/
+csi412_tp.pdf
+Repositorio Base.txt
+*.pyc
+__pycache__/
+.venv/
+venv/

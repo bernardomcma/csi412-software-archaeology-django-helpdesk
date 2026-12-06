@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSI412 — Software Archaeology: django-helpdesk</title>
+  <style>
+    :root {
+      --bg: #e7e9ec;
+      --paper: #ffffff;
+      --ink: #1c1d1f;
+      --muted: #58595b;
+      --line: #e2e3e5;
+      --ufop: #7a1b29;
+      --ufop-dark: #5c121d;
+      --ufop-gray: #58595b;
+      --ufop-soft: #faf3f4;
+      --code-bg: #f3f4f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: rgba(88, 89, 91, 0.15);
+      z-index: 50;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ufop);
+      transition: width 0.25s ease;
+    }
+
+    /* Main stage fills laptop screen */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(0.6rem, 1.5vw, 1.5rem);
+      min-height: 0;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      max-width: 1360px;
+      background: var(--paper);
+      border: 1px solid #d4d6d9;
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(24, 24, 27, 0.08);
+      padding: clamp(1.75rem, 3.6vh, 3.2rem) clamp(2rem, 4.2vw, 4rem) 3.2rem;
+      position: relative;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow-y: auto;
+    }
+    .slide.active { display: flex; }
+
+    .kicker {
+      font-size: clamp(0.75rem, 1vw, 0.9rem);
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ufop);
+      margin-bottom: 0.4rem;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 3.8vw, 3.25rem);
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+    h2 {
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: clamp(1rem, 2vh, 1.6rem);
+      padding-bottom: 0.55rem;
+      border-bottom: 2px solid var(--line);
+    }
+    h3 {
+      font-size: clamp(1.05rem, 1.45vw, 1.28rem);
+      font-weight: 700;
+      color: var(--ufop);
+      margin-bottom: 0.5rem;
+    }
+    p, li, td, th {
+      font-size: clamp(1.02rem, 1.38vw, 1.25rem);
+      line-height: 1.52;
+      color: #27272a;
+    }
+    ul { padding-left: 1.35rem; }
+    li { margin-bottom: clamp(0.45rem, 1vh, 0.75rem); }
+
+    code {
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+      color: #18181b;
+    }
+    pre {
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: clamp(0.85rem, 1.1vw, 1.02rem);
+      line-height: 1.48;
+      background: #fafafa;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--ufop);
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      border-radius: 4px;
+    }
+
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(1.5rem, 3vw, 3rem);
+      align-items: start;
+    }
+    .cols-60-40 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: clamp(1.5rem, 2.8vw, 2.6rem);
+      align-items: start;
+    }
+    .note-box {
+      background: var(--ufop-soft);
+      border-left: 4px solid var(--ufop);
+      padding: 0.9rem 1.2rem;
+      margin-top: 1.1rem;
+      border-radius: 0 4px 4px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.25rem;
+    }
+    th, td {
+      text-align: left;
+      padding: clamp(0.5rem, 1vh, 0.75rem) 0.75rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      font-weight: 700;
+      color: var(--ink);
+      border-bottom: 2px solid var(--ufop-gray);
+      font-size: clamp(0.82rem, 1.05vw, 0.95rem);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .timeline {
+      border-left: 2px solid var(--line);
+      padding-left: 1.5rem;
+      margin-left: 0.5rem;
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: clamp(0.8rem, 1.6vh, 1.3rem);
+    }
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -1.9rem;
+      top: 0.45rem;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--ufop);
+    }
+
+    /* Cover specifics */
+    .cover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .ufop-lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .ufop-lockup img { height: clamp(46px, 6vh, 58px); width: auto; }
+    .ufop-lockup span {
+      font-size: clamp(0.9rem, 1.2vw, 1.08rem);
+      font-weight: 700;
+      color: var(--ufop-gray);
+      line-height: 1.3;
+    }
+    .icea-logo { height: clamp(32px, 4.2vh, 42px); width: auto; }
+    .cover-body {
+      margin: auto 0;
+      padding: 1rem 0;
+    }
+    .cover-meta {
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+      font-size: clamp(0.92rem, 1.15vw, 1.06rem);
+      color: var(--muted);
+    }
+
+    /* Slide footer inside paper */
+    .slide-footer-logos {
+      position: absolute;
+      bottom: 0.85rem;
+      left: clamp(2rem, 4.2vw, 4rem);
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      opacity: 0.85;
+    }
+    .slide-footer-logos img { height: 26px; width: auto; display: block; }
+    .slide-footer-logos img.footer-icea { height: 18px; }
+    .slide-num {
+      position: absolute;
+      bottom: 0.95rem;
+      right: clamp(2rem, 4.2vw, 4rem);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mermaid {
+      margin-top: 0.5rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Bottom UX toolbar */
+    .toolbar {
+      height: 46px;
+      background: #ffffff;
+      border-top: 1px solid #d4d6d9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn {
+      background: #fff;
+      border: 1px solid #d4d6d9;
+      color: var(--ink);
+      padding: 0.32rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--ufop); color: var(--ufop); background: var(--ufop-soft); }
+    .btn-primary {
+      background: var(--ufop);
+      border-color: var(--ufop);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--ufop-dark); color: #fff; }
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--ink);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .timer-pill.warn { background: var(--ufop-soft); color: var(--ufop); border-color: var(--ufop); }
+
+    /* Quick-jump overview modal */
+    .overview-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .overview-backdrop.open { display: flex; }
+    .overview-panel {
+      background: #fff;
+      border-radius: 8px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 1.5rem 1.75rem;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+    .overview-card {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+      cursor: pointer;
+      text-align: left;
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .overview-card:hover, .overview-card.current {
+      border-color: var(--ufop);
+      background: var(--ufop-soft);
+    }
+    .overview-card small { color: var(--ufop); font-weight: 700; display: block; margin-bottom: 0.2rem; }
+    .overview-card strong { font-size: 0.92rem; color: var(--ink); }
+
+    /* Auto-hide toolbar in fullscreen */
+    body.is-fullscreen .toolbar { display: none; }
+    body.is-fullscreen .stage { padding: 0.5rem; }
+
+    @media print {
+      body { background: #fff; overflow: visible; height: auto; }
+      .toolbar, .progress-track, .overview-backdrop { display: none !important; }
+      .stage { display: block; padding: 0; }
+      .slide { display: flex !important; box-shadow: none; border: none; page-break-after: always; height: 100vh; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+
+  <div class="stage">
+    <!-- Capa -->
+    <section class="slide active" data-title="Capa">
+      <div class="cover-header">
+        <div class="ufop-lockup">
+          <img src="assets/brasao-ufop.png" alt="Brasão UFOP" />
+          <span>Universidade Federal de Ouro Preto<br><small style="font-weight:500; color:var(--ufop);">CSI412 – Engenharia de Software I (2026/2)</small></span>
+        </div>
+        <img class="icea-logo" src="assets/logo-icea.png" alt="Logo ICEA" />
+      </div>
+      <div class="cover-body">
+        <h1>Software Archaeology:<br><code>django-helpdesk</code></h1>
+        <p style="margin-top: 1.1rem; font-size: clamp(1.1rem, 1.55vw, 1.35rem); color: var(--muted); max-width: 780px;">
+          Investigação empírica, modelagem arquitetural e proposta de evolução de um sistema de rastreamento de chamados open source.
+        </p>
+      </div>
+      <div class="cover-meta">
+        <div>
+          <strong>Dupla:</strong><br>
+          Bernardo Martins da Costa Silva — <code>24.1.8110</code><br>
+          Túlio de Paula Santos Dias — <code>25.2.8031</code>
+        </div>
+        <div style="text-align: right;">
+          <strong>Professor:</strong> Igor Muzetti Pereira<br>
+          <strong>Base analisada:</strong> <code>v2.6.2</code> (<code>649be7b0</code>) • <code>BSD-3-Clause</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Software e Problema -->
+    <section class="slide" data-title="1. Software e Problema">
+      <div class="kicker">1. O que é o software</div>
+      <h2>Software e Problema Resolvido</h2>
+      <div class="cols-60-40">
+        <div>
+          <ul>
+            <li><strong>Problema:</strong> Pequenas e médias empresas precisam centralizar solicitações de suporte sem depender de caixas de e-mail compartilhadas ou ferramentas proprietárias.</li>
+            <li><strong>Solução:</strong> Aplicação Django plugável (ou standalone via <code>demodesk/</code> e <code>dockerized/</code>) criada em 2007 (ex-<em>Jutda Helpdesk</em>).</li>
+            <li><strong>Principais recursos:</strong> Filas (<code>Queue</code>), atendimento público/interno (<code>FollowUp</code>), ingestão de e-mails, FAQ (<code>KBItem</code>), mesclagem, checklists e API REST.</li>
+          </ul>
+        </div>
+        <div>
+          <table>
+            <tr><th colspan="2">Ficha Técnica (<code>pyproject.toml</code>)</th></tr>
+            <tr><td>Linguagem</td><td>Python &ge; 3.11 (CI até 3.15)</td></tr>
+            <tr><td>Framework</td><td>Django &ge; 5.2 + DRF &ge; 3.18</td></tr>
+            <tr><td>Sanitização</td><td><code>nh3</code> + <code>beautifulsoup4</code></td></tr>
+            <tr><td>Frontend</td><td>Bootstrap 5 (Yarn / Node)</td></tr>
+            <tr><td>Testes</td><td><code>coverage</code> + Playwright E2E</td></tr>
+          </table>
+        </div>
+      </div>
+      <span class="slide-num">1 / 12</span>
+    </section>
+
+    <!-- 2. Usuários e JTBD -->
+    <section class="slide" data-title="2. Usuários e JTBD">
+      <div class="kicker">2. Público-alvo e Necessidades</div>
+      <h2>Usuários e Jobs to Be Done (JTBD)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">Persona</th>
+            <th style="width: 26%;">Evidência no Código</th>
+            <th>Job to Be Done (JTBD)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Clara</strong><br><span style="color:var(--muted); font-size:0.9em;">Solicitante Externa</span></td>
+            <td><code>views/public.py</code><br><code>Ticket.secret_key</code><br><code>views/kb.py</code></td>
+            <td><em>"Quando enfrento um problema, quero consultar a FAQ ou abrir um chamado com anexos e chave secreta, para acompanhar a solução sem precisar de conta de equipe."</em></td>
+          </tr>
+          <tr>
+            <td><strong>Bruno</strong><br><span style="color:var(--muted); font-size:0.9em;">Agente de Suporte</span></td>
+            <td><code>views/staff.py</code><br><code>HelpdeskUser</code><br><code>Checklist</code> / <code>time_spent</code></td>
+            <td><em>"Quando recebo chamados em várias filas, quero filtrar apenas o meu escopo de permissão e registrar notas internas ou públicas, para resolver no prazo sem vazar dados internos."</em></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="note-box">
+        <strong>Terceiro perfil:</strong> Administradores operam configurações de filas, permissões por fila, caixas IMAP/POP3 e templates no Django Admin.
+      </div>
+      <span class="slide-num">2 / 12</span>
+    </section>
+
+    <!-- 3. Processo de Desenvolvimento -->
+    <section class="slide" data-title="3. Processo de Desenvolvimento">
+      <div class="kicker">3. Evolução Histórica e Práticas</div>
+      <h2>Processo de Desenvolvimento (3.701 commits)</h2>
+      <div class="cols">
+        <div class="timeline">
+          <div class="timeline-item">
+            <strong>2007–2011: Origem e API REST</strong>
+            <p>Import inicial (<code>015a7dd1</code>), renomeação em 2011 e evolução da API REST DRF (<code>views/api.py</code>, <code>81264812</code>).</p>
+          </div>
+          <div class="timeline-item">
+            <strong>2026: Modernização Frontend &amp; E2E</strong>
+            <p>Layout <code>src/</code> + <code>pdm-backend</code>/<code>uv</code>, troca de <code>bootstrap4form</code> por Bootstrap 5 próprio (<code>7812f1f1</code>) e testes Playwright (<code>ab32e91f</code>).</p>
+          </div>
+          <div class="timeline-item">
+            <strong>2026: Segurança por Fila</strong>
+            <p>Correções de isolamento (<code>1d01fbd2</code>, <code>25ccbe9d</code>, <code>649be7b0</code>) e política em <code>SECURITY.md</code> (<code>GHSA-q46c-8w98-fq2g</code>).</p>
+          </div>
+        </div>
+        <div>
+          <h3>Análise Crítica vs. Modelos</h3>
+          <ul>
+            <li><strong>Desenvolvimento Incremental:</strong> 43 migrações modulares e releases contínuos sem reescrita do núcleo.</li>
+            <li><strong>Reuso:</strong> Consome ecossistema Django (<code>drf</code>, <code>nh3</code>, <code>email-reply-parser</code>) e entrega-se como pacote plugável.</li>
+            <li><strong>XP / Ágil (sem Scrum/RUP):</strong> CI multi-versão (<code>test.yml</code>), refatoração contínua e PRs revisados — porém guiado por voluntários, sem PO ou sprints fixas.</li>
+          </ul>
+        </div>
+      </div>
+      <span class="slide-num">3 / 12</span>
+    </section>
+
+    <!-- 4. Requisitos -->
+    <section class="slide" data-title="4. Requisitos">
+      <div class="kicker">4. Engenharia de Requisitos</div>
+      <h2>Requisitos Funcionais, Não Funcionais e BDD</h2>
+      <div class="cols">
+        <div>
+          <h3>Requisitos Funcionais (RF)</h3>
+          <ul>
+            <li><strong>RF-01:</strong> Abertura pública em filas habilitadas com geração de <code>secret_key</code>.</li>
+            <li><strong>RF-02:</strong> Registro de <code>FollowUp</code> público vs. interno.</li>
+            <li><strong>RF-03:</strong> Mesclagem de tickets duplicados (<code>merged_to</code>).</li>
+            <li><strong>RF-04:</strong> CRUD de tickets e consulta própria via API REST.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Requisitos Não Funcionais (RNF)</h3>
+          <ul>
+            <li><strong>RNF-01:</strong> Isolamento por fila (<code>HELPDESK_ENABLE_PER_QUEUE_STAFF_PERMISSION</code>).</li>
+            <li><strong>RNF-02:</strong> Sanitização <em>fail-closed</em> (<code>nh3</code>) e validação de extensão.</li>
+            <li><strong>RNF-03:</strong> Paginação conservadora na API (<code>page_size = 25</code>).</li>
+            <li><strong>RNF-04:</strong> Python 3.11–3.15 / Django 5.2–6.1 + i18n (25+ idiomas).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note-box">
+        <strong>Histórias de Usuário:</strong> 4 histórias documentadas em <code>03-requisitos/requisitos.md</code>, cada uma com 2 cenários de teste no formato <em>Dado que / Quando / Então</em>.
+      </div>
+      <span class="slide-num">4 / 12</span>
+    </section>
+
+    <!-- 5. Evidências -->
+    <section class="slide" data-title="5. Evidências">
+      <div class="kicker">5. Rastreabilidade Empírica</div>
+      <h2>Evidências Verificadas no Repositório</h2>
+      <table>
+        <thead>
+          <tr><th>Artefato / Afirmação</th><th>Evidência Concreta</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Domínio central (<code>Queue</code>, <code>Ticket</code>, <code>FollowUp</code>, <code>Attachment</code>)</td><td><code>src/helpdesk/models.py</code> (L95, L492, L975, L1282)</td></tr>
+          <tr><td>Isolamento por fila e autoria</td><td><code>src/helpdesk/user.py</code> (<code>accessible_tickets()</code>) e <code>views/api.py</code> (<code>restrict_relation</code>)</td></tr>
+          <tr><td>Sanitização e proteção XSS</td><td><code>src/helpdesk/sanitize.py</code> (<code>nh3</code>, CSP <code>sandbox</code>) e <code>validators.py</code></td></tr>
+          <tr><td>Permissão de staff nas views</td><td><code>src/helpdesk/views/permissions.py</code> (<code>MustBeStaffMixin</code>)</td></tr>
+          <tr><td>Governança e qualidade</td><td><code>.github/workflows/test.yml</code>, <code>CONTRIBUTING.rst</code>, <code>SECURITY.md</code></td></tr>
+        </tbody>
+      </table>
+      <span class="slide-num">5 / 12</span>
+    </section>
+
+    <!-- 6. UML -->
+    <section class="slide" data-title="6. UML">
+      <div class="kicker">6. Modelagem do Sistema</div>
+      <h2>UML e Correspondência com o Código</h2>
+      <div class="cols-60-40">
+        <div>
+          <p style="color:var(--muted); margin-bottom:0.5rem;">Diagrama de Contexto e Núcleo de Classes (5 diagramas completos em <code>04-uml/uml.md</code>):</p>
+          <svg viewBox="0 0 640 330" width="100%" style="max-height: 46vh; background:#fafafa; border:1px solid var(--line); border-radius:4px;" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#58595b"/>
+              </marker>
+            </defs>
+            <!-- Atores à esquerda -->
+            <rect x="20" y="24" width="155" height="52" rx="5" fill="#fff" stroke="#58595b" stroke-width="1.5"/>
+            <text x="97" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1d1f">Cliente / Solicitante</text>
+            <text x="97" y="64" text-anchor="middle" font-size="11" fill="#58595b">Web Pública / E-mail</text>
+
+            <rect x="20" y="134" width="155" height="52" rx="5" fill="#fff" stroke="#58595b" stroke-width="1.5"/>
+            <text x="97" y="157" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1d1f">Agente Staff</text>
+            <text x="97" y="174" text-anchor="middle" font-size="11" fill="#58595b">Painel de Equipe</text>
+
+            <rect x="20" y="244" width="155" height="52" rx="5" fill="#fff" stroke="#58595b" stroke-width="1.5"/>
+            <text x="97" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1d1f">Cliente API REST</text>
+            <text x="97" y="284" text-anchor="middle" font-size="11" fill="#58595b">/api/tickets/ (DRF)</text>
+
+            <!-- Sistema central -->
+            <rect x="235" y="65" width="180" height="195" rx="6" fill="#faf3f4" stroke="#7a1b29" stroke-width="2.2"/>
+            <text x="325" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#7a1b29">django-helpdesk</text>
+            <line x1="250" y1="104" x2="400" y2="104" stroke="#e2e3e5" stroke-width="1"/>
+            <rect x="255" y="116" width="140" height="30" rx="4" fill="#fff" stroke="#7a1b29" stroke-width="1"/>
+            <text x="325" y="135" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1d1f">Queue &amp; Ticket</text>
+            <rect x="255" y="156" width="140" height="30" rx="4" fill="#fff" stroke="#7a1b29" stroke-width="1"/>
+            <text x="325" y="175" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1d1f">FollowUp &amp; Attachment</text>
+            <rect x="255" y="196" width="140" height="30" rx="4" fill="#fff" stroke="#7a1b29" stroke-width="1"/>
+            <text x="325" y="215" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1d1f">HelpdeskUser / KB</text>
+
+            <!-- Sistemas externos à direita -->
+            <rect x="470" y="45" width="150" height="54" rx="5" fill="#fff" stroke="#58595b" stroke-width="1.5"/>
+            <text x="545" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1d1f">Servidor E-mail</text>
+            <text x="545" y="86" text-anchor="middle" font-size="11" fill="#58595b">SMTP / IMAP / POP3</text>
+
+            <rect x="470" y="136" width="150" height="54" rx="5" fill="#fff" stroke="#58595b" stroke-width="1.5"/>
+            <text x="545" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1d1f">Celery / Cron</text>
+            <text x="545" y="177" text-anchor="middle" font-size="11" fill="#58595b">Coleta &amp; Escalonamento</text>
+
+            <rect x="470" y="227" width="150" height="54" rx="5" fill="#fff" stroke="#58595b" stroke-width="1.5"/>
+            <text x="545" y="251" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1d1f">Webhooks / Akismet</text>
+            <text x="545" y="268" text-anchor="middle" font-size="11" fill="#58595b">Notificações &amp; Anti-spam</text>
+
+            <!-- Setas -->
+            <line x1="175" y1="50" x2="233" y2="115" stroke="#58595b" stroke-width="1.5" marker-end="url(#arr)"/>
+            <line x1="175" y1="160" x2="233" y2="160" stroke="#58595b" stroke-width="1.5" marker-end="url(#arr)"/>
+            <line x1="175" y1="270" x2="233" y2="215" stroke="#58595b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <line x1="415" y1="115" x2="468" y2="72" stroke="#58595b" stroke-width="1.5" marker-end="url(#arr)" marker-start="url(#arr)"/>
+            <line x1="468" y1="163" x2="417" y2="163" stroke="#58595b" stroke-width="1.5" marker-end="url(#arr)"/>
+            <line x1="415" y1="215" x2="468" y2="254" stroke="#58595b" stroke-width="1.5" marker-end="url(#arr)"/>
+          </svg>
+        </div>
+        <div>
+          <h3>5 Diagramas em <code>04-uml/uml.md</code></h3>
+          <ul style="margin-bottom:0.9rem;">
+            <li>Contexto, Classes, Pacotes, Atividades e Sequência.</li>
+          </ul>
+          <h3>Vínculos Diretos (8 no total)</h3>
+          <ul>
+            <li><code>Ticket</code> &harr; <code>models.py:492</code></li>
+            <li><code>HelpdeskUser</code> &harr; <code>user.py:14</code></li>
+            <li><code>MustBeStaffMixin</code> &harr; <code>permissions.py:16</code></li>
+            <li><code>update_ticket_view</code> &harr; <code>staff.py:765</code></li>
+            <li><code>TicketViewSet</code> &harr; <code>api.py:88</code></li>
+          </ul>
+        </div>
+      </div>
+      <span class="slide-num">6 / 12</span>
+    </section>
+
+    <!-- 7. Evolução Identificada -->
+    <section class="slide" data-title="7. Evolução Identificada">
+      <div class="kicker">7. Oportunidade de Evolução (Issue #1367)</div>
+      <h2>Issue #1367: Notificação e Template em Tickets Reabertos</h2>
+      <ul>
+        <li><strong>Issue real aberta no GitHub:</strong> <code>#1367</code> — <em>Reopened tickets use "updated" email templates and skip submitter notification</em>.</li>
+        <li><strong>Evidência no código (<code>src/helpdesk/update_ticket.py</code>):</strong> <code>get_email_template_prefix()</code> (L260–268) só trata <code>RESOLVED</code> e <code>CLOSED</code>, caindo em <code>"updated_"</code> para <code>REOPENED</code>; a guarda da linha 204 também omite <code>REOPENED_STATUS</code>.</li>
+        <li><strong>Impacto:</strong> Ao reabrir um ticket sem comentário, o solicitante não recebe e-mail e a equipe recebe assunto <code>"(Updated)"</code>.</li>
+        <li><strong>Solução proposta:</strong> Tratar <code>REOPENED_STATUS</code> em <code>update_ticket.py</code> e adicionar templates <code>reopened_*</code> em <code>emailtemplate.json</code>.</li>
+      </ul>
+      <span class="slide-num">7 / 12</span>
+    </section>
+
+    <!-- 8. MVP -->
+    <section class="slide" data-title="8. MVP">
+      <div class="kicker">8. Recorte Mínimo Viável</div>
+      <h2>Definição do MVP</h2>
+      <div class="cols">
+        <div>
+          <h3>O que entra no MVP</h3>
+          <ul>
+            <li>Retornar <code>"reopened_"</code> em <code>get_email_template_prefix()</code> e incluir <code>REOPENED_STATUS</code> na linha 204 de <code>update_ticket.py</code>.</li>
+            <li>Adicionar fallback (<code>locale: null</code>) para <code>reopened_submitter</code>, <code>reopened_cc</code> e <code>reopened_owner</code> em <code>emailtemplate.json</code>.</li>
+            <li>Teste automatizado validando envio ao solicitante sem comentário com assunto <code>"(Reopened)"</code>.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>O que fica fora (e por quê)</h3>
+          <ul>
+            <li><strong>Traduções em outros idiomas:</strong> Seguem o fluxo comunitário do Transifex sem bloquear a correção.</li>
+            <li><strong>Migration de dados em bancos legados:</strong> Evita risco em produção; documentável em <code>docs/upgrade.rst</code>.</li>
+            <li><strong>Valor entregue:</strong> Notificação imediata e semântica na reabertura com risco mínimo.</li>
+          </ul>
+        </div>
+      </div>
+      <span class="slide-num">8 / 12</span>
+    </section>
+
+    <!-- 9. Análise de Impacto -->
+    <section class="slide" data-title="9. Análise de Impacto">
+      <div class="kicker">9. Mapeamento de Mudanças</div>
+      <h2>Análise de Impacto</h2>
+      <table>
+        <thead>
+          <tr><th style="width:28%;">Camada</th><th>Componentes Afetados</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Lógica de Notificação</strong></td><td><code>src/helpdesk/update_ticket.py</code> (L204 e L260–268)</td></tr>
+          <tr><td><strong>Templates / Fixture</strong></td><td><code>src/helpdesk/fixtures/emailtemplate.json</code> (família <code>reopened_*</code>)</td></tr>
+          <tr><td><strong>Modelos &amp; Banco</strong></td><td><code>Ticket</code> e <code>EmailTemplate</code> sem alteração de schema (não exige migration)</td></tr>
+          <tr><td><strong>Testes &amp; Docs</strong></td><td><code>tests/test_reopened_email_notifications.py</code> e possível nota em <code>docs/upgrade.rst</code></td></tr>
+        </tbody>
+      </table>
+      <span class="slide-num">9 / 12</span>
+    </section>
+
+    <!-- 10. Implementação -->
+    <section class="slide" data-title="10. Implementação">
+      <div class="kicker">10. Intervenção Experimental</div>
+      <h2>Implementação Prática (PoC Issue #1367)</h2>
+      <div class="cols-60-40">
+        <div>
+          <pre>def get_email_template_prefix(reassigned, follow_up):
+    if reassigned:
+        return "assigned_"
+    elif follow_up.new_status == Ticket.RESOLVED_STATUS:
+        return "resolved_"
+    elif follow_up.new_status == Ticket.CLOSED_STATUS:
+        return "closed_"
+    elif follow_up.new_status == Ticket.REOPENED_STATUS:
+        return "reopened_"
+    return "updated_"</pre>
+        </div>
+        <div>
+          <h3>Evidências no Fork GitHub</h3>
+          <ul>
+            <li>Branch <code>fix/issue-1367-reopened-email-templates</code></li>
+            <li>Pull Request referenciando <code>#1367</code></li>
+            <li>Testes via <code>quicktest.py</code></li>
+            <li><strong>Code Review</strong> do outro integrante</li>
+          </ul>
+        </div>
+      </div>
+      <span class="slide-num">10 / 12</span>
+    </section>
+
+    <!-- 11. Questões Éticas -->
+    <section class="slide" data-title="11. Questões Éticas">
+      <div class="kicker">11. Ética e Responsabilidade</div>
+      <h2>Questões Éticas no Contexto do Projeto</h2>
+      <div class="cols">
+        <div>
+          <h3>1. Privacidade e Dados Pessoais</h3>
+          <p>Tickets e anexos concentram dados sensíveis de clientes. Bugs reais de isolamento (<code>1d01fbd2</code>, <code>aedda361</code>) mostraram como falhas de filtro expõem terceiros. Cabe ao engenheiro aplicar menor privilégio e testes de regressão.</p>
+        </div>
+        <div>
+          <h3>2. Segurança e Divulgação Responsável</h3>
+          <p>Entradas externas (HTML, Markdown, anexos) exigem sanitização <em>fail-closed</em> (<code>nh3</code>), bloqueio de extensões perigosas e tratamento transparente de vulnerabilidades (<code>SECURITY.md</code>).</p>
+        </div>
+      </div>
+      <span class="slide-num">11 / 12</span>
+    </section>
+
+    <!-- 12. Uso da IA -->
+    <section class="slide" data-title="12. Uso da IA">
+      <div class="kicker">12. Transparência e Verificação</div>
+      <h2>Uso de Inteligência Artificial</h2>
+      <ul>
+        <li><strong>Registro contínuo:</strong> Documentado em <code>08-ia/ia.md</code> (ferramenta, objetivos, prompts e verificações).</li>
+        <li><strong>Como foi utilizada:</strong> Organização do plano de trabalho, apoio na leitura de módulos extensos, rascunho de requisitos/diagramas Mermaid e estruturação da apresentação.</li>
+        <li><strong>Verificação rigorosa:</strong> Nenhuma saída de IA foi tratada como evidência; todos os símbolos, números de linha e hashes de commit foram conferidos diretamente no repositório clonado, alinhado à política em <code>CONTRIBUTING.rst</code>.</li>
+      </ul>
+      <span class="slide-num">12 / 12</span>
+    </section>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="btn" onclick="toggleOverview()" title="Visão geral (tecla G)">Índice (G)</button>
+      <span id="counter">Capa (1 / 13)</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="timer-pill" id="timer" onclick="toggleTimer()" title="Clique para iniciar/pausar cronômetro (meta: 8-10 min)">00:00</span>
+      <button class="btn" onclick="prev()">&larr; Anterior</button>
+      <button class="btn" onclick="next()">Próximo &rarr;</button>
+      <button class="btn btn-primary" onclick="toggleFullscreen()" title="Tela cheia (tecla F)">Tela Cheia (F)</button>
+    </div>
+  </div>
+
+  <div class="overview-backdrop" id="overview" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-panel">
+      <div class="overview-header">
+        <strong>Navegação Rápida dos Slides</strong>
+        <button class="btn" onclick="toggleOverview()">Fechar (Esc)</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    const overview = document.getElementById('overview');
+    const overviewGrid = document.getElementById('overviewGrid');
+    const timerEl = document.getElementById('timer');
+
+    let idx = 0;
+    let seconds = 0;
+    let timerInterval = null;
+
+    slides.forEach((s, i) => {
+      if (i > 0) {
+        const footer = document.createElement('div');
+        footer.className = 'slide-footer-logos';
+        footer.innerHTML = '<img src="assets/brasao-ufop.png" alt="UFOP"><img class="footer-icea" src="assets/logo-icea.png" alt="ICEA">';
+        s.appendChild(footer);
+      }
+      const card = document.createElement('button');
+      card.className = 'overview-card';
+      card.innerHTML = `<small>Slide ${i + 1}</small><strong>${s.dataset.title || ''}</strong>`;
+      card.onclick = () => { show(i); toggleOverview(); };
+      overviewGrid.appendChild(card);
+    });
+
+    function show(n) {
+      slides[idx].classList.remove('active');
+      overviewGrid.children[idx].classList.remove('current');
+      idx = (n + slides.length) % slides.length;
+      slides[idx].classList.add('active');
+      overviewGrid.children[idx].classList.add('current');
+      counter.textContent = idx === 0
+        ? `Capa (1 / ${slides.length})`
+        : `Tópico ${idx} / 12 (${idx + 1} / ${slides.length})`;
+      progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    }
+    function next() { show(idx + 1); }
+    function prev() { show(idx - 1); }
+
+    function toggleOverview() {
+      overview.classList.toggle('open');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+    document.addEventListener('fullscreenchange', () => {
+      document.body.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+    });
+
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      } else {
+        timerInterval = setInterval(() => {
+          seconds++;
+          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          timerEl.textContent = `${m}:${s}`;
+          if (seconds >= 540) timerEl.classList.add('warn');
+        }, 1000);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overview.classList.contains('open')) { toggleOverview(); return; }
+      if (overview.classList.contains('open')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+      if (e.key === 'Home') show(0);
+      if (e.key === 'End') show(slides.length - 1);
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      if (e.key === 'g' || e.key === 'G') toggleOverview();
+    });
+
+    show(0);
+  </script>
+</body>
+</html>
