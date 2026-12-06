@@ -39,11 +39,11 @@
 
 | Camada / Artefato | Impacto Previsto |
 | :--- | :--- |
-| **Módulos / Lógica de Negócio** | `src/helpdesk/update_ticket.py` (`send_automated_responses` / linha 204 e `get_email_template_prefix` / linhas 260–268). |
-| **Classes / Modelos** | `Ticket` e `EmailTemplate` (`src/helpdesk/models.py`): nenhuma alteração de assinatura ou campo necessária. |
-| **Pacotes** | Pacote `helpdesk` (`update_ticket.py` e `fixtures/`). |
+| **Módulos / Lógica de Negócio** | `src/helpdesk/update_ticket.py` (L204 e L260–268) e `src/helpdesk/email.py` (`send_info_email`, L749–765). |
+| **Classes / Modelos** | `Ticket` e `EmailTemplate` (`src/helpdesk/models.py`): nenhuma alteração de campo necessária. |
+| **Pacotes** | Pacote `helpdesk` (`update_ticket.py`, `email.py`, `migrations/` e `fixtures/`). |
 | **Componentes / E-mail** | `ticket.send()` (`models.py`) passa a buscar `reopened_submitter`, `reopened_cc` e `reopened_owner` em `EmailTemplate`. |
-| **Banco de dados** | **Sem alteração de schema** (não exige `makemigrations` de tabela; instalações novas carregam a fixture atualizada). |
+| **Banco de dados** | Migration de dados `0044_create_email_template_for_reopened.py` (`RunPython` + `get_or_create`) para popular instalações existentes sem alterar schema de tabelas. |
 | **APIs** | Endpoints que chamam `update_ticket()` ou alteram status para `REOPENED_STATUS` passam a disparar a nova notificação automaticamente. |
 | **Interfaces (Templates)** | Templates de e-mail em `src/helpdesk/fixtures/emailtemplate.json` (adicionando os 3 templates `reopened_*`). |
 | **Testes** | Novos testes em `tests/` (complementando `tests/test_email_notifications.py`). |

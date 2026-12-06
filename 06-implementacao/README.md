@@ -6,29 +6,34 @@
 
 - **Fork no GitHub:** https://github.com/bernardomcma/django-helpdesk
 - **Branch dedicada:** `fix/issue-1367-reopened-email-templates`
-- **Commit principal:** `41a489e9` (*"fix: use reopened_* email templates and notify submitter on reopen (#1367)"*)
+- **Commits:**
+  - `41a489e9` — *fix: use reopened_* email templates and notify submitter on reopen (#1367)*
+  - `0ef880ae` — *fix: add migration 0044, email reopen templates, and comment variable (#1367)* (após Code Review)
 - **Pull Request:** https://github.com/bernardomcma/django-helpdesk/pull/1
 
 ## Alterações Realizadas
 1. `src/helpdesk/update_ticket.py`:
    - `get_email_template_prefix()` passa a retornar `"reopened_"` para `Ticket.REOPENED_STATUS`.
    - Guarda de notificação ao solicitante passa a incluir `Ticket.REOPENED_STATUS` mesmo sem comentário adicional.
-2. `src/helpdesk/fixtures/emailtemplate.json`:
-   - Adicionados os templates fallback (`locale: null`) `reopened_cc`, `reopened_owner` e `reopened_submitter`.
-3. `tests/test_reopened_email_notifications.py` e `tests/test_email_notifications.py`:
-   - Criado teste específico validando o envio de e-mail ao solicitante sem comentário com assunto `"(Reopened)"`, e atualizado `test_update_ticket_default_behaviour` para o novo comportamento esperado.
+2. `src/helpdesk/email.py`:
+   - `send_info_email()` passa a selecionar o prefixo `"reopened_"` quando `f.new_status == Ticket.REOPENED_STATUS` na reabertura por resposta de e-mail.
+3. `src/helpdesk/fixtures/emailtemplate.json` e `src/helpdesk/migrations/0044_create_email_template_for_reopened.py`:
+   - Adicionados os templates fallback (`locale: null`) `reopened_cc`, `reopened_owner` e `reopened_submitter` (incluindo `{{ comment }}`).
+   - Criada migration de dados com `RunPython` + `get_or_create()` para instalações existentes.
+4. `tests/test_reopened_email_notifications.py` e `tests/test_email_notifications.py`:
+   - Testes validando a migration `0044`, reabertura sem comentário, reabertura com `{{ comment }}`, reabertura por e-mail (`send_info_email`) e comportamento padrão.
 
 ## Execução dos Testes
 Executado localmente com Django `5.2.20`:
 ```text
 python quicktest.py tests.test_reopened_email_notifications tests.test_email_notifications -v 2
-Ran 13 tests in 0.902s — OK
+Ran 16 tests in 0.305s — OK
 ```
 
 ## Checklist (Seção 7)
 - [x] Fork próprio no GitHub (`bernardomcma/django-helpdesk`)
 - [x] Branch dedicada (`fix/issue-1367-reopened-email-templates`)
-- [x] Commits claros (`41a489e9`)
+- [x] Commits claros (`41a489e9`, `0ef880ae`)
 - [x] Pull Request com descrição da alteração (`#1`)
-- [x] Testes executados e passando (13/13)
-- [ ] **Revisão (Code Review) realizada pelo outro integrante da dupla (Túlio) no PR #1**
+- [x] Testes executados e passando (16/16)
+- [x] Revisão realizada pelo outro integrante da dupla (Túlio) e ajustes aplicados no PR #1
