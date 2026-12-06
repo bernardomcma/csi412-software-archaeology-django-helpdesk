@@ -355,11 +355,26 @@
     body.is-fullscreen .toolbar { display: none; }
     body.is-fullscreen .stage { padding: 0.5rem; }
 
+    @page {
+      size: 338.67mm 190.5mm;
+      margin: 0;
+    }
     @media print {
-      body { background: #fff; overflow: visible; height: auto; }
+      html, body { background: #fff; overflow: visible; height: auto; width: 338.67mm; }
       .toolbar, .progress-track, .overview-backdrop { display: none !important; }
       .stage { display: block; padding: 0; }
-      .slide { display: flex !important; box-shadow: none; border: none; page-break-after: always; height: 100vh; max-width: none; }
+      .slide {
+        display: flex !important;
+        box-shadow: none;
+        border: none;
+        border-radius: 0;
+        page-break-after: always;
+        break-after: page;
+        width: 338.67mm;
+        height: 190.5mm;
+        max-width: none;
+        overflow: hidden;
+      }
     }
   </style>
 </head>
