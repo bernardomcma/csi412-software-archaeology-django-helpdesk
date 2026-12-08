@@ -99,28 +99,27 @@ Prof. Igor Muzetti Pereira
   - Templates fallback (`locale: null`) `reopened_submitter`, `reopened_cc` e `reopened_owner` em `emailtemplate.json`.
   - Teste automatizado validando envio de e-mail ao solicitante sem comentário com assunto `"(Reopened)"`.
 - **Fica fora do MVP:**
-  - Traduções para os demais idiomas (fluxo Transifex) e migration de dados para bancos em produção.
-- **Valor entregue:** Solicitante notificado automaticamente na reabertura com assunto correto e risco mínimo.
+  - Traduções para os demais idiomas (fluxo Transifex) e customizações legadas específicas (documentável em `docs/upgrade.rst`).
+- **Evolução pós-review:** Após o *code review* do Túlio, a migration de dados `0044` e o ajuste em `email.py` foram incorporados ao PR.
+- **Valor entregue:** Solicitante notificado automaticamente na reabertura com assunto e comentário corretos.
 
 ---
 
 ## 9. Análise de Impacto (~40s)
 
-- **Módulos e Lógica:** `src/helpdesk/update_ticket.py` (`get_email_template_prefix` e guarda de notificação).
-- **Templates / Fixture:** `src/helpdesk/fixtures/emailtemplate.json` (`reopened_*`).
-- **Modelos e Banco:** `Ticket` e `EmailTemplate` sem alteração de schema (não exige nova migration).
-- **Testes e Docs:** Novo teste em `tests/test_reopened_email_notifications.py` e possível nota em `docs/upgrade.rst`.
+- **Módulos e Lógica:** `src/helpdesk/update_ticket.py` (L204, L260–268) e `src/helpdesk/email.py` (`send_info_email`, `reopened_now`).
+- **Templates / Fixture:** `src/helpdesk/fixtures/emailtemplate.json` (`reopened_*` com `{{ comment }}`).
+- **Modelos e Banco:** Sem alteração de schema; migration de dados `0044_create_email_template_for_reopened.py` (`RunPython` + `get_or_create`).
+- **Testes e Docs:** `tests/test_reopened_email_notifications.py`, `test_email_notifications.py` e nota futura em `docs/upgrade.rst`.
 
 ---
 
 ## 10. Implementação Experimental (~45s)
 
-- **Estratégia:** Intervenção em fork próprio no GitHub (`06-implementacao/poc_issue_1367.md`).
-- **Fluxo Git/GitHub:**
-  - Branch dedicada `fix/issue-1367-reopened-email-templates`.
-  - Commits objetivos + Pull Request referenciando a Issue `#1367`.
-  - Execução da suíte de testes (`quicktest.py`).
-  - **Code Review obrigatório** realizado pelo outro integrante da dupla antes do merge.
+- **Fork e PR:** `bernardomcma/django-helpdesk` — Branch `fix/issue-1367-reopened-email-templates`, **PR #1**.
+- **Commits:** `41a489e9` (base), `0ef880ae` (migration `0044` + `email.py` + `{{ comment }}`) e `4e732bc2` (`reopened_now`).
+- **Testes:** **17/17 aprovados** (`0,291s`) via `quicktest.py`.
+- **Code Review:** Revisão realizada pelo Túlio (`1tuliodias`) diretamente no PR #1.
 
 ---
 
@@ -133,6 +132,6 @@ Prof. Igor Muzetti Pereira
 
 ## 12. Uso de Inteligência Artificial (~30s)
 
-- **Ferramenta:** Antigravity (Gemini 4 Hydrogen), registrada continuamente em `08-ia/ia.md`.
-- **Como foi usada:** Organização do plano, apoio na leitura de módulos grandes, rascunho de requisitos, diagramas UML e estrutura dos slides.
-- **Regra cumprida:** Nenhuma resposta de IA foi usada como evidência; todas as classes, linhas, hashes de commit e comportamentos foram verificados diretamente no código em `_referencia/django-helpdesk`, alinhado à própria política de IA do projeto (`CONTRIBUTING.rst`).
+- **Ferramenta e registro:** **ChatGPT**, documentado em `08-ia/ia.md` (objetivos, prompts, descartes e verificações).
+- **Como foi usada:** Revisão textual da documentação, conferência de checklist contra o enunciado e revisão técnica do código e do PR #1 (migration `0044` e casos de borda em `email.py`).
+- **Regra cumprida:** Nenhuma resposta de IA foi usada como evidência; todo código, commit e comportamento foi conferido no repositório e validado por testes em SQLite (17/17 focada e 727/729 completa), alinhado à política de IA em `CONTRIBUTING.rst`.

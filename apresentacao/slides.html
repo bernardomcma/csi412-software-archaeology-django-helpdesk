@@ -655,8 +655,8 @@
           <h3>O que fica fora (e por quê)</h3>
           <ul>
             <li><strong>Traduções em outros idiomas:</strong> Seguem o fluxo comunitário do Transifex sem bloquear a correção.</li>
-            <li><strong>Migration de dados em bancos legados:</strong> Evita risco em produção; documentável em <code>docs/upgrade.rst</code>.</li>
-            <li><strong>Valor entregue:</strong> Notificação imediata e semântica na reabertura com risco mínimo.</li>
+            <li><strong>Reabertura em configurações legadas sem <code>locale=None</code> customizado:</strong> Documentável em <code>docs/upgrade.rst</code>.</li>
+            <li><strong>Evolução pós-review:</strong> A migration de dados <code>0044</code> e o ajuste em <code>email.py</code> foram incorporados após o <em>code review</em>.</li>
           </ul>
         </div>
       </div>
@@ -672,10 +672,10 @@
           <tr><th style="width:28%;">Camada</th><th>Componentes Afetados</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>Lógica de Notificação</strong></td><td><code>src/helpdesk/update_ticket.py</code> (L204 e L260–268)</td></tr>
-          <tr><td><strong>Templates / Fixture</strong></td><td><code>src/helpdesk/fixtures/emailtemplate.json</code> (família <code>reopened_*</code>)</td></tr>
-          <tr><td><strong>Modelos &amp; Banco</strong></td><td><code>Ticket</code> e <code>EmailTemplate</code> sem alteração de schema (não exige migration)</td></tr>
-          <tr><td><strong>Testes &amp; Docs</strong></td><td><code>tests/test_reopened_email_notifications.py</code> e possível nota em <code>docs/upgrade.rst</code></td></tr>
+          <tr><td><strong>Lógica de Notificação</strong></td><td><code>src/helpdesk/update_ticket.py</code> (L204, L260–268) e <code>src/helpdesk/email.py</code> (<code>send_info_email</code>, <code>reopened_now</code>)</td></tr>
+          <tr><td><strong>Templates / Fixture</strong></td><td><code>src/helpdesk/fixtures/emailtemplate.json</code> (família <code>reopened_*</code> com <code>{{ comment }}</code>)</td></tr>
+          <tr><td><strong>Modelos &amp; Banco</strong></td><td>Sem alteração de schema; migration de dados <code>0044_create_email_template_for_reopened.py</code> (<code>RunPython</code> + <code>get_or_create</code>)</td></tr>
+          <tr><td><strong>Testes &amp; Docs</strong></td><td><code>tests/test_reopened_email_notifications.py</code>, <code>test_email_notifications.py</code> e nota futura em <code>docs/upgrade.rst</code></td></tr>
         </tbody>
       </table>
       <span class="slide-num">9 / 12</span>
@@ -684,7 +684,7 @@
     <!-- 10. Implementação -->
     <section class="slide" data-title="10. Implementação">
       <div class="kicker">10. Intervenção Experimental</div>
-      <h2>Implementação Prática (PoC Issue #1367)</h2>
+      <h2>Implementação Prática (Fork &amp; PR #1 — Issue #1367)</h2>
       <div class="cols-60-40">
         <div>
           <pre>def get_email_template_prefix(reassigned, follow_up):
@@ -699,12 +699,12 @@
     return "updated_"</pre>
         </div>
         <div>
-          <h3>Evidências no Fork GitHub</h3>
+          <h3>Evidências no Fork (<code>bernardomcma/django-helpdesk</code>)</h3>
           <ul>
-            <li>Branch <code>fix/issue-1367-reopened-email-templates</code></li>
-            <li>Pull Request referenciando <code>#1367</code></li>
-            <li>Testes via <code>quicktest.py</code></li>
-            <li><strong>Code Review</strong> do outro integrante</li>
+            <li>Branch <code>fix/issue-1367-reopened-email-templates</code> • <strong>PR #1</strong></li>
+            <li>Commits <code>41a489e9</code>, <code>0ef880ae</code> (migration <code>0044</code> + <code>email.py</code> + <code>{{ comment }}</code>) e <code>4e732bc2</code> (<code>reopened_now</code>)</li>
+            <li>Testes: <strong>17/17 aprovados</strong> (<code>0,291s</code>) via <code>quicktest.py</code></li>
+            <li><strong>Code Review</strong> do Túlio (<code>1tuliodias</code>) registrado no PR #1</li>
           </ul>
         </div>
       </div>
@@ -733,9 +733,9 @@
       <div class="kicker">12. Transparência e Verificação</div>
       <h2>Uso de Inteligência Artificial</h2>
       <ul>
-        <li><strong>Registro contínuo:</strong> Documentado em <code>08-ia/ia.md</code> (ferramenta, objetivos, prompts e verificações).</li>
-        <li><strong>Como foi utilizada:</strong> Organização do plano de trabalho, apoio na leitura de módulos extensos, rascunho de requisitos/diagramas Mermaid e estruturação da apresentação.</li>
-        <li><strong>Verificação rigorosa:</strong> Nenhuma saída de IA foi tratada como evidência; todos os símbolos, números de linha e hashes de commit foram conferidos diretamente no repositório clonado, alinhado à política em <code>CONTRIBUTING.rst</code>.</li>
+        <li><strong>Ferramenta e registro:</strong> <strong>ChatGPT</strong>, documentado em <code>08-ia/ia.md</code> (objetivos, prompts, descartes e verificações).</li>
+        <li><strong>Como foi utilizada:</strong> Revisão textual e clareza da documentação, conferência de checklist contra o enunciado e revisão técnica do código e do PR #1 (apontando a migration <code>0044</code> e casos de borda em <code>email.py</code>).</li>
+        <li><strong>Verificação rigorosa:</strong> Nenhuma resposta de IA foi tratada como evidência; todo código, commit e comportamento foi conferido no repositório e validado pela execução de testes em SQLite (17/17 na suíte focada e 727/729 na suíte completa), alinhado à política em <code>CONTRIBUTING.rst</code>.</li>
       </ul>
       <span class="slide-num">12 / 12</span>
     </section>
